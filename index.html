@@ -313,7 +313,7 @@ function cap(n){try{const c=window.claude;if(!c||!c.use)return Promise.resolve(n
 function sync(k0){const k=k0||S.cur,K=S.kids[k];if(!K)return;
  const top=Object.entries(K.miss).sort((a,b)=>b[1]-a[1]).slice(0,40).map(x=>({w:x[0],n:x[1]}));
  const data={kid:k,name:K.name,age:K.age,dev:S.dev,stars:K.stars,rounds:K.rounds,correct:K.correct,answered:K.answered,streak:K.streak,lastDay:K.lastDay,games:K.games,skills:K.sk,misses:top,cu:K.cu,talks:K.talks,wish:K.wish,ladN:K.ladN,updated:new Date().toISOString()};
- cap('db').then(db=>{if(db){db.doc('progress/'+k+'-'+S.dev).set(data).catch(()=>{});return db.doc('save/'+k+'-'+S.dev).set({kid:k,dev:S.dev,pin:S.pin||'',updated:data.updated,state:JSON.parse(JSON.stringify(K))})}}).catch(()=>{})}
+ cap('db').then(db=>{if(db){db.doc('progress/'+k+'-'+S.dev).set(data).catch(()=>{});return db.doc('save/'+k+'-'+S.dev).set({kid:k,dev:S.dev,pin:S.pin||'',updated:data.updated,state:JSON.parse(JSON.stringify(K))})}}).catch(()=>{});cloudPush(k)}
 const FP=(()=>{const a=[Math.min(screen.width,screen.height),Math.max(screen.width,screen.height),window.devicePixelRatio||1,navigator.maxTouchPoints||0,navigator.hardwareConcurrency||0,(Intl.DateTimeFormat().resolvedOptions().timeZone||'')].join('|');let h=7;for(const c of a)h=(h*31+c.charCodeAt(0))|0;return 'd'+(h>>>0).toString(36)})();
 function devOwner(){return cap('db').then(db=>db&&db.doc('devices/'+FP).get()).then(s=>s&&s.exists?(s.data().owner||null):null).catch(()=>null)}
 function restore(){cap('db').then(db=>db&&db.collection('save').get()).then(snap=>{if(!snap||!snap.docs)return;const by={};let pin='';
@@ -323,6 +323,57 @@ function restore(){cap('db').then(db=>db&&db.collection('save').get()).then(snap
   if(c&&(c.state.stars||0)>(L.stars||0)){S.kids[k]=JSON.parse(JSON.stringify(c.state));n++}}
  if(pin&&!S.pin){S.pin=pin;save()}
  if(n){save();toast('✅ رجّعنا التقدم المحفوظ');if(!G&&!T&&!$('#ov').classList.contains('on'))(document.querySelector('#sHome.on')&&S.cur?renderHome():document.querySelector('#sPick.on')?renderPick():0)}}).catch(()=>{})}
+
+const FB={k:'AIzaSyDon2tbh6RpL0YpZX7I9U9LvYUfvQs1eoc',p:'english-quest-1f436'},CK={alaa:'small',zahraa:'big'};
+const fsUrl=(c,k)=>`https://firestore.googleapis.com/v1/projects/${FB.p}/databases/(default)/documents/eq/${S.fam}/${c}/${CK[k]}?key=${FB.k}`;
+function famOk(){return S.fam&&/^[a-z0-9]{12}$/.test(S.fam)&&FB.k.indexOf('__')<0}
+function cloudGet(c,k){return fetch(fsUrl(c,k)).then(r=>r.status===404?null:r.ok?r.json():Promise.reject(r.status)).then(d=>d&&d.fields&&d.fields.j?JSON.parse(d.fields.j.stringValue):null)}
+function cloudPut(c,k,obj){return fetch(fsUrl(c,k),{method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify({fields:{j:{stringValue:JSON.stringify(obj)},t:{timestampValue:new Date().toISOString()}}})}).then(r=>{if(!r.ok)throw r.status})}
+function weekOf(K){const o={};for(let i=0;i<14;i++){const d=day(new Date(Date.now()-i*864e5));if(K.log&&K.log[d])o[d]=K.log[d]}return o}
+function cloudPush(k){if(!famOk())return;const K=S.kids[k];if(!K)return;K.dirty=1;save();
+ const L=CUR[k],at=Math.min(K.cu.at,L.length-1);
+ const sum={age:K.age,stars:K.stars,rp:K.rp,rounds:K.rounds,correct:K.correct,answered:K.answered,streak:K.streak,lastDay:K.lastDay,talks:K.talks||0,
+  unit:{n:at+1,of:L.length,en:L[at].en},best:Object.fromEntries(L.filter(x=>K.cu.best[x.id]!=null).map(x=>[x.id+' '+x.en,K.cu.best[x.id]])),
+  games:Object.fromEntries(GAMES[k].filter(g=>K.sk[g.id]).map(g=>[g.id,{t:g.t,c:K.sk[g.id].c,a:K.sk[g.id].a}])),
+  miss:Object.entries(K.miss||{}).sort((a,b)=>b[1]-a[1]).slice(0,30),log:weekOf(K),wish:K.wish,goal:K.goal,mini:K.mini,lad:K.lad,cap:K.cap||40,pause:K.pause||null,badges:K.badges};
+ const st=JSON.parse(JSON.stringify(K));delete st.name;delete st.code;delete st.dirty;
+ cloudPut('d',k,{dev:S.dev,updated:new Date().toISOString(),sum,state:st}).then(()=>{K.dirty=0;save()}).catch(()=>{})}
+function myKids(){return S.owner?[S.owner]:Object.keys(S.kids)}
+function resetKid(k){const o=S.kids[k],n=blank(o.name,o.age);n.goal.text=o.goal.text;n.goal.need=o.goal.need;n.mini.text=o.mini.text;n.mini.need=o.mini.need;
+ Object.assign(n,{miss:{},sk:{},cu:{at:0,best:{}},talks:0,rp:0,cap:o.cap||40,wish:{st:'none'},lad:o.lad,ladN:0,code:o.code||'',reset:Date.now(),log:{},ctlAt:o.ctlAt||0,ops:o.ops||[],pause:o.pause||null});S.kids[k]=n;return n}
+function applyCtl(k,c){const K=S.kids[k];let ch=0;if(!K||!c)return 0;
+ const s=c.set;if(s&&s.at>(K.ctlAt||0)){K.ctlAt=s.at;ch=1;
+  if(s.goal){K.goal.text=s.goal.text||K.goal.text;K.goal.need=Math.max(5,+s.goal.need||K.goal.need);K.goal.got=K.goal.got&&K.rp-K.goal.start>=K.goal.need}
+  if(s.mini){K.mini.text=s.mini.text||K.mini.text;K.mini.need=Math.max(5,+s.mini.need||K.mini.need);K.mini.got=K.mini.got&&K.rp-K.mini.start>=K.mini.need}
+  if(Array.isArray(s.lad)&&s.lad.length){K.lad=s.lad.map(x=>[+x[0],String(x[1]).slice(0,60)]).filter(x=>x[0]>0).sort((a,b)=>a[0]-b[0]);K.ladN=K.lad.filter(x=>K.rp>=x[0]).length}
+  if(s.cap)K.cap=Math.max(5,+s.cap);
+  if('pause' in s)K.pause=s.pause&&s.pause.on?{on:1,msg:String(s.pause.msg||'').slice(0,80)}:null;
+  if(s.unit!=null)K.cu.at=Math.max(0,Math.min(CUR[k].length-1,+s.unit))}
+ K.ops=K.ops||[];
+ for(const op of (c.ops||[])){if(!op||!op.id||K.ops.includes(op.id))continue;K.ops.push(op.id);if(K.ops.length>60)K.ops.shift();ch=1;
+  const KK=S.kids[k];
+  if(op.t==='add'){const n=Math.max(0,Math.min(1000,+op.n||0));KK.stars+=n;KK.rp+=n;if(n)toast('🎁 هدية من بابا: +'+n+' ⭐')}
+  else if(op.t==='reset'){if((op.at||0)>(KK.reset||0)){const nk=resetKid(k);nk.ops=K.ops}}
+  else if(op.t==='wishok'&&KK.wish&&KK.wish.st==='pending'){const n=Math.max(5,+op.need||KK.goal.need);if(KK.goal.got)KK.goal.start=KK.rp;KK.goal.text=KK.wish.text;KK.goal.need=n;KK.goal.got=false;KK.wish.st='ok';KK.wish.note=String(op.note||'').slice(0,100)}
+  else if(op.t==='wishno'&&KK.wish&&KK.wish.st==='pending'){KK.wish.st='no';KK.wish.note=String(op.note||'مو هالمرة، بس فخورين فيج وايد! ❤️').slice(0,100)}
+  else if(op.t==='wishcan'){KK.wish={st:'can'}}
+  else if(op.t==='gg'){KK.goal.start=KK.rp;KK.goal.got=false}
+  else if(op.t==='mg'){KK.mini.start=KK.rp;KK.mini.got=false}}
+ return ch}
+function pauseView(){let el=document.getElementById('pauseOv');const K=S.cur&&S.kids[S.cur],on=K&&K.pause&&K.pause.on;
+ if(!on){if(el)el.remove();return}
+ if(!el){el=document.createElement('div');el.id='pauseOv';el.style.cssText='position:fixed;inset:0;z-index:9;background:linear-gradient(160deg,#2f80ed,#10a39a);color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:24px;gap:14px';document.body.appendChild(el)}
+ el.innerHTML=`<div style="font-size:90px">⏸️</div><h2 style="font-size:34px;margin:0">وقت الراحة</h2><p style="font-size:22px;max-width:520px">${esc(K.pause.msg||'بابا وقّف اللعب شوي. نرجع نلعب بعدين! 💙')}</p><button class="pill" id="pauseP" style="margin-top:30px;opacity:.7">ولي الأمر</button>`;
+ el.querySelector('#pauseP').onclick=()=>parent()}
+let cloudBusy=0;
+function cloudTick(){if(!famOk()||cloudBusy||document.hidden)return;cloudBusy=1;
+ const ks=myKids();
+ Promise.all(ks.map(k=>Promise.all([cloudGet('c',k).catch(()=>null),cloudGet('d',k).catch(()=>undefined)]).then(([c,d])=>{let ch=0;const K=S.kids[k];
+  if(d&&d.state&&d.dev!==S.dev&&(d.state.stars||0)>(K.stars||0)&&(d.state.reset||0)>=(K.reset||0)&&(Date.parse(d.updated)||0)>=(K.reset||0)){const nm=K.name,cd=K.code;S.kids[k]=Object.assign(d.state,{name:nm,code:cd});ch=1}
+  if(applyCtl(k,c))ch=2;
+  if(ch||S.kids[k].dirty||d===null){save();cloudPush(k)}
+  return ch}))).then(r=>{cloudBusy=0;if(r.some(Boolean)&&!G&&!T&&!$('#ov').classList.contains('on')&&document.querySelector('#sHome.on')&&S.cur)renderHome();pauseView()}).catch(()=>{cloudBusy=0})}
+setInterval(cloudTick,25000);addEventListener('online',cloudTick);document.addEventListener('visibilitychange',()=>{if(!document.hidden)cloudTick()});
 
 function say(t){try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.lang='en-US';u.rate=.8;const v=speechSynthesis.getVoices().find(v=>/^en[-_]US/i.test(v.lang));if(v)u.voice=v;speechSynthesis.speak(u)}catch(e){}}
 let ac;
@@ -661,6 +712,7 @@ function parent(msg=''){
  if(!unlocked){P.innerHTML=`<h3>ركن ولي الأمر</h3><label>اكتب الرمز السري</label><input id="pin" type="password" inputmode="numeric" maxlength="4" autocomplete="off"><div class="msg">${msg}</div><div class="row"><button class="btn" id="pIn">دخول</button><button class="btn2" id="pClose">إغلاق</button></div>`;return}
  P.innerHTML=`<h3>ركن ولي الأمر</h3><p class="stat">حدد المكافآت وعدد النجوم المطلوب لكل بنت. كل إجابة صحيحة = نجمة، و3 صح ورا بعض = نجمة إضافية.</p><div class="row"><button class="btn" id="pRep">📊 تقرير الأسبوع</button></div>`+
  `<div class="pk"><h4>📱 هذا الآيباد حق من؟</h4><div class="pre">${[['','الكل'],['alaa',S.kids.alaa.name],['zahraa',S.kids.zahraa.name]].map(([v,l])=>`<button data-ow="${v}" style="${(S.owner||'')===v?'background:var(--sun);color:#3a2700':''}">${(S.owner||'')===v?'✅ ':''}${l}</button>`).join('')}</div><div class="stat">إذا اخترت بنت، الآيباد يفتح على ملفها بس ويختفي زر تغيير اللاعبة.</div></div>`+
+ `<div class="pk"><h4>☁️ الربط مع لوحة بابا</h4><div class="g2"><div><label>رمز الربط (12 حرف)</label><input id="famIn" value="${esc(S.fam||'')}" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="xxxx-xxxx-xxxx"></div><div><button class="btn" id="famSave" style="margin-top:22px">ربط</button></div></div><div class="stat">${famOk()?'✅ مربوط. التقدم يوصل لتلفون بابا، والتحكم من التلفون يوصل هني.':'غير مربوط.'}</div></div>`+
  Object.entries(S.kids).map(([k,K])=>{const acc=K.answered?Math.round(K.correct/K.answered*100):0;
  const gs=GAMES[k].map(x=>x.t+': '+(K.games[x.id]?K.games[x.id].p:0)).join(' · ');
  return`<div class="pk" data-k="${k}"><h4 style="color:${COL[k]}">${esc(K.name)}</h4>
@@ -682,9 +734,10 @@ function parent(msg=''){
 $('#btnParent').addEventListener('click',()=>parent());
 $('#panel').addEventListener('click',e=>{
  const t=e.target;
- if(t.id==='pClose'){$('#ov').classList.remove('on');unlocked=false;if(S.cur&&!G)renderHome();return}
+ if(t.id==='pClose'){$('#ov').classList.remove('on');unlocked=false;for(const k of myKids())cloudPush(k);pauseView();if(S.cur&&!G)renderHome();return}
  if(t.id==='pSet'){const v=$('#pin').value.trim();if(!/^\d{4}$/.test(v)){parent('الرمز لازم 4 أرقام');return}S.pin=v;save();cap('db').then(db=>db&&db.doc('settings/main').set({pin:v})).catch(()=>{});unlocked=true;parent();return}
  if(t.id==='pRep'){showReport();return}
+ if(t.id==='famSave'){const v=$('#famIn').value.toLowerCase().replace(/[^a-z0-9]/g,'');if(v&&v.length!==12){parent('رمز الربط لازم 12 حرف');return}S.fam=v;save();if(v){for(const k of myKids())S.kids[k].dirty=1;cloudTick()}parent(v?'✅ تم الربط':'تم إلغاء الربط');return}
  if(t.id==='pIn'){if($('#pin').value===S.pin){unlocked=true;parent()}else parent('الرمز غلط');return}
  if(t.id==='cpX'){CP=null;$('#ov').classList.remove('on');return}
  if(t.dataset.cp&&CP){const K=S.kids[CP.k];CP.got+=t.dataset.cp;const n=Array.from(CP.got).length,len=Array.from(K.code).length;
@@ -708,8 +761,7 @@ $('#panel').addEventListener('click',e=>{
  if(a==='wa'){const n=Math.max(5,parseInt(f('wt'))||K.goal.need);if(K.goal.got)K.goal.start=K.rp;K.goal.text=K.wish.text;K.goal.need=n;K.goal.got=false;K.wish.st='ok';K.wish.note=f('wn');save();parent('✅ صارت هديتها المكافأة الكبيرة')}
  if(a==='wn'){K.wish.st='no';K.wish.note=f('wn')||'مو هالمرة، بس فخورين فيج وايد! ❤️';save();parent('✅ وصلها ردك')}
  if(a==='rs'){const k=box.dataset.k;if(parent.rs!==k){parent.rs=k;parent('⚠️ متأكد؟ هذا بيمسح كل نجوم '+K.name+' ووحداتها وأوسمتها وتقدمها. اضغط زر التصفير مرة ثانية للتأكيد.');return}
-  parent.rs=null;const o=K,n=blank(o.name,o.age);n.goal.text=o.goal.text;n.goal.need=o.goal.need;n.mini.text=o.mini.text;n.mini.need=o.mini.need;
-  Object.assign(n,{miss:{},sk:{},cu:{at:0,best:{}},talks:0,rp:0,cap:o.cap||40,wish:{st:'none'},lad:o.lad,ladN:0,code:o.code||'',reset:Date.now()});S.kids[k]=n;save();sync(k);parent('✅ تم تصفير '+n.name+'، تبدأ من جديد');return}
+  parent.rs=null;const n=resetKid(k);save();sync(k);parent('✅ تم تصفير '+n.name+'، تبدأ من جديد');return}
  if(a==='ua'){K.cu.at=CUR[box.dataset.k].length-1;save();parent('✅ انفتحت كل الوحدات لـ'+K.name)}
  if(a==='mg'){K.mini.start=K.rp;K.mini.got=false;save();parent('✅ بدأت مكافأة صغيرة جديدة لـ'+K.name)}});
 
@@ -719,7 +771,8 @@ else{show('sPick');$('#kids').innerHTML='<p style="grid-column:1/-1;font-size:22
  Promise.race([devOwner(),new Promise(r=>setTimeout(()=>r(null),6000))]).then(o=>{
   if(o&&S.kids[o]){if(S.kids[o].code){renderPick();CP={k:o,got:''};codePad()}else{S.cur=o;save();renderHome()}}
   else S.cur&&S.kids[S.cur]?renderHome():renderPick()})}
-setTimeout(restore,1500);
+setTimeout(restore,1500);setTimeout(cloudTick,1200);
+{const _rh=renderHome;renderHome=function(){_rh.apply(this,arguments);pauseView()}}
 if(!S.pin)cap('db').then(db=>db&&db.doc('settings/main').get()).then(s=>{if(s&&s.exists&&s.data().pin&&!S.pin){S.pin=s.data().pin;save()}}).catch(()=>{});
 }
 </script>

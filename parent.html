@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="لوحة بابا">
+<meta name="robots" content="noindex">
+<link rel="apple-touch-icon" href="icon-180.png">
+<title>لوحة ولي الأمر</title>
+<style>
+:root{--ink:#14324a;--sun:#ffb703;--bad:#e5484d;--ok:#1fa855;--bg:#eef6ff}
+*{box-sizing:border-box}body{margin:0;font-family:-apple-system,"SF Arabic","Segoe UI",Tahoma,sans-serif;background:var(--bg);color:var(--ink);font-size:16px}
+header{background:linear-gradient(135deg,#2f80ed,#10a39a);color:#fff;padding:16px 16px 18px;display:flex;align-items:center;gap:10px}
+header h1{font-size:21px;margin:0;flex:1}header button{background:rgba(255,255,255,.2);color:#fff;border:0;border-radius:12px;padding:8px 12px;font-size:15px}
+main{max-width:760px;margin:0 auto;padding:14px}
+.card{background:#fff;border-radius:18px;padding:14px;margin-bottom:14px;box-shadow:0 3px 14px rgba(20,50,74,.08)}
+.card h2{margin:0 0 6px;font-size:20px}.sub{color:#5c7389;font-size:14px}
+.kpi{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:10px 0}.kpi div{background:var(--bg);border-radius:12px;padding:8px;text-align:center}.kpi b{display:block;font-size:20px}.kpi span{font-size:12px;color:#5c7389}
+.bars{display:flex;gap:4px;align-items:flex-end;height:60px;margin:6px 0 2px}.bars i{flex:1;background:#2f80ed;border-radius:4px 4px 0 0;min-height:2px}.bl{display:flex;gap:4px;font-size:11px;color:#5c7389}.bl span{flex:1;text-align:center}
+.row{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+button.b{background:var(--sun);color:#3a2700;border:0;border-radius:12px;padding:10px 14px;font-weight:700;font-size:15px}button.b2{background:var(--bg);color:var(--ink);border:0;border-radius:12px;padding:10px 14px;font-size:15px}
+button.red{color:var(--bad)}
+label{display:block;font-size:13px;color:#5c7389;margin-top:8px}input,textarea{width:100%;font-size:16px;padding:9px;border:1.5px solid #cfe0f0;border-radius:10px;font-family:inherit}
+.g2{display:grid;grid-template-columns:2fr 1fr;gap:8px}
+details{margin-top:10px;border-top:1px solid #e3eef8;padding-top:8px}summary{font-weight:700;cursor:pointer;padding:4px 0}
+.en{direction:ltr;unicode-bidi:isolate}.msg{color:var(--ok);font-weight:700;min-height:20px;margin-top:6px}
+.wish{border:2px dashed var(--sun);border-radius:14px;padding:10px;margin-top:10px}
+.pause{background:#fff3cd;border-radius:12px;padding:8px;margin-top:8px}
+.center{text-align:center;padding:30px 10px}
+</style>
+</head>
+<body>
+<header><h1>📊 لوحة ولي الأمر</h1><button id="ref" hidden>🔄</button><button id="lock" hidden>🔒</button></header>
+<main id="app"></main>
+<script>
+(()=>{
+const FB={k:'AIzaSyDon2tbh6RpL0YpZX7I9U9LvYUfvQs1eoc',p:'english-quest-1f436'},KIDS=[['small','الصغيرة'],['big','الكبيرة']];
+const LS='eq-parent-v1';let P;try{P=JSON.parse(localStorage.getItem(LS))||{}}catch(e){P={}}
+const save=()=>localStorage.setItem(LS,JSON.stringify(P));
+const $=s=>document.querySelector(s),esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const day=d=>d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate();
+const url=(c,k)=>`https://firestore.googleapis.com/v1/projects/${FB.p}/databases/(default)/documents/eq/${P.fam}/${c}/${k}?key=${FB.k}`;
+const get=(c,k)=>fetch(url(c,k)).then(r=>r.status===404?null:r.ok?r.json():Promise.reject(r.status)).then(d=>d&&d.fields&&d.fields.j?JSON.parse(d.fields.j.stringValue):null);
+const put=(c,k,o)=>fetch(url(c,k),{method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify({fields:{j:{stringValue:JSON.stringify(o)},t:{timestampValue:new Date().toISOString()}}})}).then(r=>{if(!r.ok)throw r.status});
+let open=false,D={},C={},msg={},timer;
+const nm=k=>(P.names&&P.names[k])||KIDS.find(x=>x[0]===k)[1];
+function ago(iso){const m=Math.round((Date.now()-Date.parse(iso))/6e4);if(!(m>=0))return'—';if(m<2)return'الحين';if(m<60)return'قبل '+m+' دقيقة';const h=Math.round(m/60);if(h<24)return'قبل '+h+' ساعة';return'قبل '+Math.round(h/24)+' يوم'}
+function gate(){const A=$('#app');$('#ref').hidden=$('#lock').hidden=true;
+ if(!P.fam){A.innerHTML=`<div class="card"><h2>أهلاً 👋</h2><p class="sub">اكتب رمز الربط اللي وصلك (12 حرف). نفس الرمز تكتبه في ركن ولي الأمر في آيباد كل بنت.</p><label>رمز الربط</label><input id="f" autocapitalize="off" autocomplete="off" spellcheck="false" placeholder="xxxx-xxxx-xxxx"><label>رمز سري للوحة (4 أرقام)</label><input id="p" inputmode="numeric" maxlength="4" type="password"><div class="msg" id="m"></div><div class="row"><button class="b" id="go">دخول</button></div></div>`;
+  $('#go').onclick=()=>{const f=$('#f').value.toLowerCase().replace(/[^a-z0-9]/g,''),p=$('#p').value;if(f.length!==12){$('#m').textContent='الرمز لازم 12 حرف';return}if(!/^\d{4}$/.test(p)){$('#m').textContent='الرمز السري 4 أرقام';return}P.fam=f;P.pin=p;save();open=true;load()};return}
+ if(!open){A.innerHTML=`<div class="card center"><div style="font-size:50px">🔒</div><label>الرمز السري</label><input id="p" inputmode="numeric" maxlength="4" type="password" style="max-width:160px;text-align:center"><div class="msg" id="m"></div><div class="row" style="justify-content:center"><button class="b" id="go">فتح</button></div></div>`;
+  const go=()=>{if($('#p').value===P.pin){open=true;load()}else $('#m').textContent='الرمز غلط'};$('#go').onclick=go;$('#p').onkeyup=e=>{if(e.key==='Enter')go()};return}}
+function load(){if(!open)return gate();$('#ref').hidden=$('#lock').hidden=false;
+ Promise.all(KIDS.map(([k])=>Promise.all([get('d',k).catch(()=>undefined),get('c',k).catch(()=>undefined)]).then(([d,c])=>{D[k]=d;C[k]=c||{ops:[]}}))).then(render);
+ clearTimeout(timer);timer=setTimeout(load,30000)}
+function week(sum){const out=[];for(let i=6;i>=0;i--){const d=day(new Date(Date.now()-i*864e5)),L=(sum.log||{})[d]||{a:0,c:0,s:0,r:0};out.push([d,L])}return out}
+function render(){const A=$('#app');if(document.activeElement&&A.contains(document.activeElement)&&/INPUT|TEXTAREA/.test(document.activeElement.tagName))return;
+ A.innerHTML=KIDS.map(([k])=>{const d=D[k];
+  if(d===undefined)return`<div class="card"><h2>${esc(nm(k))}</h2><p class="sub">⚠️ ما قدرنا نوصل للبيانات. تأكد من الإنترنت.</p></div>`;
+  if(!d)return`<div class="card"><h2>${esc(nm(k))}</h2><p class="sub">لسه ما انربط آيبادها. افتح اللعبة في آيبادها ← ولي الأمر ← الربط مع لوحة بابا، واكتب نفس الرمز.</p></div>`;
+  const s=d.sum,w=week(s),wa=w.reduce((x,[,L])=>x+L.a,0),wc=w.reduce((x,[,L])=>x+L.c,0),ws=w.reduce((x,[,L])=>x+L.s,0),wd=w.filter(([,L])=>L.a||L.r).length,mx=Math.max(1,...w.map(([,L])=>L.a));
+  const games=Object.values(s.games||{}).filter(g=>g.a>=3).map(g=>[g.t,Math.round(g.c/g.a*100)]).sort((a,b)=>a[1]-b[1]);
+  const c=C[k].set||{},goal=s.goal||{},mini=s.mini||{},pz=s.pause&&s.pause.on;
+  return`<div class="card" data-k="${k}"><h2>${k==='small'?'👧':'👩'} ${esc(nm(k))}</h2><div class="sub">آخر نشاط: ${ago(d.updated)} · ⭐ ${s.stars} · 🔥 ${s.streak} يوم ورا بعض</div>
+  ${pz?`<div class="pause">⏸️ اللعب موقّف الحين</div>`:''}
+  <div class="kpi"><div><b>${wd}/7</b><span>أيام لعب</span></div><div><b>${wa?Math.round(wc/wa*100):0}%</b><span>دقة الأسبوع</span></div><div><b>${wa}</b><span>سؤال</span></div><div><b>⭐ ${ws}</b><span>نجوم الأسبوع</span></div></div>
+  <div class="bars">${w.map(([,L])=>`<i style="height:${Math.round(L.a/mx*100)}%"></i>`).join('')}</div><div class="bl">${w.map(([dd])=>`<span>${dd.split('-')[2]}</span>`).join('')}</div>
+  <p>📘 المنهج: الوحدة ${s.unit.n} من ${s.unit.of} <span class="en">(${esc(s.unit.en)})</span></p>
+  <p class="sub">نتايج الوحدات: <span class="en">${esc(Object.entries(s.best||{}).map(([u,p])=>u.split(' ').slice(1).join(' ')+' '+p+'%').join(' · ')||'—')}</span></p>
+  <p class="sub">الألعاب (الأضعف أول): ${esc(games.map(g=>g[0]+' '+g[1]+'%').join(' · ')||'—')}</p>
+  <p class="sub">كلمات تغلط فيها: <span class="en">${esc((s.miss||[]).slice(0,12).map(x=>x[0]).join(', ')||'—')}</span></p>
+  <p class="sub">🎁 المكافأة الصغيرة: ${esc(mini.text)} ${Math.max(0,s.rp-mini.start)}/${mini.need}${mini.got?' ✅':''} · المكافأة الكبيرة: ${esc(goal.text)} ${Math.max(0,s.rp-goal.start)}/${goal.need}${goal.got?' ✅':''}</p>
+  ${s.wish&&s.wish.st==='pending'?`<div class="wish"><b>💌 طلبت هدية: ${esc(s.wish.text)}</b><label>رسالة لها (اختياري)</label><input data-f="wn" maxlength="100"><label>النجوم المطلوبة</label><input data-f="wt" inputmode="numeric" value="${goal.need}"><div class="row"><button class="b" data-a="wishok">وافق</button><button class="b2" data-a="wishno">اعتذر بلطف</button></div></div>`:''}
+  <div class="row"><button class="b" data-a="pause">${pz?'▶️ رجّع اللعب':'⏸️ وقّف اللعب'}</button><button class="b2" data-a="add">⭐ أضف نجوم</button></div>
+  <details><summary>⚙️ المكافآت والإعدادات</summary>
+   <div class="g2"><div><label>المكافأة الصغيرة</label><input data-f="mt" value="${esc(mini.text)}"></div><div><label>النجوم</label><input data-f="mn" inputmode="numeric" value="${mini.need}"></div></div>
+   <div class="g2"><div><label>المكافأة الكبيرة</label><input data-f="gt" value="${esc(goal.text)}"></div><div><label>النجوم</label><input data-f="gn" inputmode="numeric" value="${goal.need}"></div></div>
+   <label>🏆 جدول المكافآت (كل سطر: النجوم - الجائزة)</label><textarea data-f="ld" rows="6">${esc((s.lad||[]).map(x=>x[0]+' - '+x[1]).join('\n'))}</textarea>
+   <div class="g2"><div><label>الحد اليومي لنجوم المكافأة</label><input data-f="cp" inputmode="numeric" value="${s.cap||40}"></div><div><label>الوحدة المفتوحة</label><input data-f="un" inputmode="numeric" value="${s.unit.n}"></div></div>
+   <label>رسالة وقت الراحة</label><input data-f="pm" maxlength="80" value="${esc((C[k].set&&C[k].set.pause&&C[k].set.pause.msg)||'')}" placeholder="بابا وقّف اللعب شوي. نرجع نلعب بعدين! 💙">
+   <label>اسمها (يظهر في تلفونك بس)</label><input data-f="nm" value="${esc(nm(k))}">
+   <div class="row"><button class="b" data-a="save">حفظ</button><button class="b2" data-a="mg">سلّمت الصغيرة</button><button class="b2" data-a="gg">سلّمت الكبيرة</button><button class="b2" data-a="wishcan">💌 اسمح لها تطلب هدية</button><button class="b2 red" data-a="reset">🔄 تصفير</button></div>
+  </details><div class="msg">${esc(msg[k]||'')}</div></div>`}).join('')+`<p class="sub center">التغييرات توصل الآيباد خلال أقل من دقيقة لما تكون اللعبة مفتوحة.<br><button class="b2" id="out">نسيان الرمز من هذا التلفون</button></p>`;
+ $('#out').onclick=()=>{if(confirm('متأكد؟ بتحتاج تكتب رمز الربط مرة ثانية')){P={};save();open=false;gate()}}}
+function send(k,mut,ok){get('c',k).catch(()=>null).then(c=>{c=c||{ops:[]};c.ops=c.ops||[];mut(c);c.ops=c.ops.slice(-30);return put('c',k,c).then(()=>{C[k]=c;msg[k]='✅ '+ok;setTimeout(load,300)})}).catch(()=>{msg[k]='⚠️ ما انحفظ، تأكد من الإنترنت';render()})}
+const op=(t,x)=>Object.assign({id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),t,at:Date.now()},x||{});
+document.addEventListener('click',e=>{const t=e.target,a=t.dataset&&t.dataset.a;if(!a)return;const box=t.closest('[data-k]'),k=box.dataset.k,f=n=>(box.querySelector(`[data-f="${n}"]`)||{}).value||'',s=D[k].sum;
+ if(a==='pause'){const on=!(s.pause&&s.pause.on);send(k,c=>{c.set={pause:{on,msg:f('pm')||(c.set&&c.set.pause&&c.set.pause.msg)||''},at:Date.now()}},on?'وقّفنا اللعب':'رجع اللعب')}
+ if(a==='add'){const n=parseInt(prompt('كم نجمة تبي تضيف؟ (1 - 1000)','10'));if(n>0&&n<=1000)send(k,c=>c.ops.push(op('add',{n})),'انضافت '+n+' نجمة')}
+ if(a==='wishok')send(k,c=>c.ops.push(op('wishok',{need:parseInt(f('wt'))||s.goal.need,note:f('wn')})),'وافقت على الهدية');
+ if(a==='wishno')send(k,c=>c.ops.push(op('wishno',{note:f('wn')})),'وصلها ردك');
+ if(a==='wishcan')send(k,c=>c.ops.push(op('wishcan')),'تقدر تطلب هدية الحين');
+ if(a==='gg')send(k,c=>c.ops.push(op('gg')),'بدأ هدف كبير جديد');
+ if(a==='mg')send(k,c=>c.ops.push(op('mg')),'بدأت مكافأة صغيرة جديدة');
+ if(a==='reset'){if(confirm('متأكد؟ هذا بيمسح كل نجوم '+nm(k)+' وتقدمها.')&&confirm('أكيد أكيد؟ ما تقدر ترجعه.'))send(k,c=>c.ops.push(op('reset')),'تم التصفير')}
+ if(a==='save'){P.names=P.names||{};P.names[k]=f('nm').trim().slice(0,20);save();
+  const lad=f('ld').split('\n').map(x=>x.trim().match(/^(\d+)\s*[-:ـ]?\s*(.+)$/)).filter(Boolean).map(m=>[+m[1],m[2].trim().slice(0,60)]);
+  const un=parseInt(f('un'));send(k,c=>{const pz=c.set&&c.set.pause;c.set=Object.assign({},{goal:{text:f('gt'),need:parseInt(f('gn'))||s.goal.need},mini:{text:f('mt'),need:parseInt(f('mn'))||s.mini.need},lad:lad.length?lad:undefined,cap:parseInt(f('cp'))||s.cap,at:Date.now()});if(un&&un!==s.unit.n)c.set.unit=Math.max(1,un)-1;if(pz)c.set.pause={on:pz.on,msg:f('pm')};if(!c.set.lad)delete c.set.lad},'تم الحفظ')}});
+$('#ref').onclick=load;$('#lock').onclick=()=>{open=false;gate()};
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&open)load()});
+gate();
+})();
+</script>
+</body>
+</html>
