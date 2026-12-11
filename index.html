@@ -290,14 +290,15 @@ function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
 const DEF_LAD={alaa:[[50,'ستيكرات ✨'],[100,'آيس كريم 🍦'],[200,'قصة إنجليزي مصورة 📖'],[300,'طلعة للحديقة 🌳'],[450,'لعبة تختارها 🧸'],[600,'مدينة ألعاب 🎡']],
  zahraa:[[75,'قرطاسية حلوة ✏️'],[150,'تختار عشا العائلة 🍕'],[300,'كتاب إنجليزي على ذوقها 📚'],[450,'أدوات رسم 🎨'],[600,'طلعة مع صديقتها 👭'],[800,'سماعة أو جهاز صغير 🎧']]};
 const EMO=['🐱','🐶','🍎','🚗','🌈','🎈','⭐','🦋','🍦'];
-for(const k in S.kids){const K=S.kids[k];K.miss=K.miss||{};K.sk=K.sk||{};K.cu=K.cu||{at:0,best:{}};K.talks=K.talks||0;if(K.rp==null)K.rp=K.stars;K.cap=K.cap||40;K.wish=K.wish||{st:'none'};if(!K.lad)K.lad=(DEF_LAD[k]||DEF_LAD.zahraa).map(x=>x.slice());if(K.ladN==null)K.ladN=K.lad.filter(x=>K.rp>=x[0]).length}
+for(const k in S.kids){const K=S.kids[k];K.miss=K.miss||{};K.sk=K.sk||{};K.cu=K.cu||{at:0,best:{}};K.talks=K.talks||0;K.log=K.log||{};if(K.rp==null)K.rp=K.stars;K.cap=K.cap||40;K.wish=K.wish||{st:'none'};if(!K.lad)K.lad=(DEF_LAD[k]||DEF_LAD.zahraa).map(x=>x.slice());if(K.ladN==null)K.ladN=K.lad.filter(x=>K.rp>=x[0]).length}
 if(S.owner&&S.kids[S.owner])S.cur=S.owner;
 if(!S.dev)S.dev=Math.random().toString(36).slice(2,8);
 save();
 const kid=()=>S.kids[S.cur];
 const PRE={alaa:{m:[['آيس كريم أو حلاوة تختارها 🍦',100],['ستيكرات ✨',100],['قصة إنجليزي مصورة 📖',100]],g:[['لعبة تختارها 🧸',600],['طلعة لمدينة ألعاب 🎡',600],['دمية 🪆',600]]},
  zahraa:{m:[['تختار عشا العائلة 🍕',150],['أدوات رسم وقرطاسية 🎨',150],['كتاب إنجليزي على ذوقها 📚',150]],g:[['طلعة مع صديقتها 👭',800],['سماعة أو جهاز صغير 🎧',800],['تسوق بمبلغ محدد 🛍️',800]]}};
-function addStars(n){const K=kid();K.stars+=n;const t=day(new Date());if(K.rpd!==t){K.rpd=t;K.rpn=0}if(K.rpw&&K.rpw!==t)K.rpw='';
+function dlog(K){K.log=K.log||{};const t=day(new Date());if(!K.log[t]){K.log[t]={r:0,a:0,c:0,s:0};const ks=Object.keys(K.log);if(ks.length>40)delete K.log[ks[0]]}return K.log[t]}
+function addStars(n){const K=kid();K.stars+=n;dlog(K).s+=n;const t=day(new Date());if(K.rpd!==t){K.rpd=t;K.rpn=0}if(K.rpw&&K.rpw!==t)K.rpw='';
  const c=K.cap||40,g=Math.max(0,Math.min(n,c-K.rpn));K.rpn+=g;K.rp+=g;
  if(g<n&&!K.rpw){K.rpw=t;toast('وصلتِ حد نجوم المكافأة اليوم 🎁 كملي باجر!')}return g}
 const day=d=>d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate();
@@ -586,7 +587,7 @@ $('#qcard').addEventListener('click',e=>{
 
 function answer(ok){
  const q=G.qs[G.i];q.done=true;G.res[G.i]=ok;tone(ok);
- const K=kid();K.answered++;
+ const K=kid();K.answered++;{const L=dlog(K);L.a++;if(ok)L.c++}
  const sk=K.sk[G.def.id]||(K.sk[G.def.id]={c:0,a:0});sk.a++;if(ok)sk.c++;
  if(q.word){if(ok){if(K.miss[q.word]&&--K.miss[q.word]<=0)delete K.miss[q.word]}
   else{const n=(K.miss[q.word]||0)+1;delete K.miss[q.word];K.miss[q.word]=n;const ks=Object.keys(K.miss);if(ks.length>80)delete K.miss[ks[0]]}}
@@ -603,7 +604,7 @@ function finish(){
  const K=kid(),def=G.def,good=G.res.filter(Boolean).length,N=G.qs.length,before=rankOf(K.stars-G.earned)[1];
  const today=day(new Date()),yest=day(new Date(Date.now()-864e5));
  if(K.lastDay!==today){K.streak=K.lastDay===yest?K.streak+1:1;K.lastDay=today;G.newDay=1}
- K.rounds++;const st=K.games[def.id]||(K.games[def.id]={p:0,best:0});st.p++;st.best=Math.max(st.best,good);
+ K.rounds++;dlog(K).r++;const st=K.games[def.id]||(K.games[def.id]={p:0,best:0});st.p++;st.best=Math.max(st.best,good);
  let uNote='';if(def.unit!=null){const L=CUR[S.cur],u=L[def.unit],pct=Math.round(good/N*100);G.prevBest=K.cu.best[u.id]||0;K.cu.best[u.id]=Math.max(K.cu.best[u.id]||0,pct);
   if(pct>=70){if(K.cu.at===def.unit&&def.unit<L.length-1){K.cu.at++;uNote=`<div class="new gold">🔓 فتحتِ الوحدة ${def.unit+2}: ${L[def.unit+1].t}</div>`}else uNote='<div class="new">✅ نجحتِ في الوحدة!</div>'}
   else uNote='<div class="new">تحتاجين 70% عشان تنجحين في الوحدة، حاولي مرة ثانية 💪</div>'}
@@ -627,12 +628,38 @@ function finish(){
  show('sEnd');if(party||good===N)confetti();
  $('#again').onclick=()=>def.unit!=null?startUnit(def.unit):startGame(def.id);$('#home').onclick=renderHome}
 
+function weekReport(){
+ const days=[...Array(7)].map((_,i)=>day(new Date(Date.now()-i*864e5)));
+ const out=['📊 تقرير رحلة الإنجليزي','من '+days[6]+' إلى '+days[0],''];
+ for(const [k,K] of Object.entries(S.kids)){
+  if(S.owner&&S.owner!==k)continue;
+  const w={r:0,a:0,c:0,s:0,d:0};for(const d of days){const L=(K.log||{})[d];if(L&&(L.a||L.r)){w.d++;w.r+=L.r;w.a+=L.a;w.c+=L.c;w.s+=L.s}}
+  const L=CUR[k],at=Math.min(K.cu.at,L.length-1),u=L[at];
+  const units=L.filter(x=>K.cu.best[x.id]!=null).map(x=>x.en+' '+K.cu.best[x.id]+'%').join('، ')||'—';
+  const sk=GAMES[k].filter(g=>K.sk[g.id]&&K.sk[g.id].a>=3).map(g=>[g.t,Math.round(K.sk[g.id].c/K.sk[g.id].a*100)]).sort((a,b)=>a[1]-b[1]);
+  const miss=Object.entries(K.miss||{}).sort((a,b)=>b[1]-a[1]).slice(0,10).map(x=>x[0]+'×'+x[1]).join(', ')||'—';
+  out.push('👧 '+(k==='alaa'?'الصغيرة':'الكبيرة')+' ('+K.age+' سنين)',
+   '• هالأسبوع: لعبت '+w.d+' من 7 أيام، '+w.r+' جولة، '+w.a+' سؤال، دقة '+(w.a?Math.round(w.c/w.a*100):0)+'%، ⭐ '+w.s,
+   '• المجموع: ⭐ '+K.stars+' · 🔥 '+K.streak+' يوم ورا بعض · سوالف لولو '+(K.talks||0),
+   '• المنهج: الوحدة '+(at+1)+' من '+L.length+' ('+u.en+')',
+   '• نتايج الوحدات: '+units,
+   '• الألعاب (الأضعف أول): '+(sk.map(x=>x[0]+' '+x[1]+'%').join('، ')||'—'),
+   '• كلمات تغلط فيها: '+miss,'');
+ }
+ out.push('EQ-DATA '+JSON.stringify(Object.fromEntries(Object.entries(S.kids).filter(([k])=>!S.owner||S.owner===k).map(([k,K])=>[k,{log:Object.fromEntries(days.map(d=>[d,(K.log||{})[d]||0])),at:K.cu.at,best:K.cu.best,sk:K.sk,miss:K.miss,stars:K.stars,streak:K.streak}]))));
+ return out.join('\n')}
+function showReport(){const P=$('#panel'),txt=weekReport();
+ P.innerHTML=`<h3>📊 تقرير الأسبوع</h3><p class="stat">أرسله لـ Claude في المشروع يوم الخميس بالليل أو الجمعة الصبح، والتحديث الأسبوعي بيعدل الدروس على حسبه.</p><textarea id="rTxt" rows="14" readonly style="direction:rtl;font-size:14px">${esc(txt)}</textarea><div class="msg" id="rMsg"></div><div class="row">${navigator.share?'<button class="btn" id="rShare">📤 مشاركة</button>':''}<button class="btn${navigator.share?'2':''}" id="rCopy">📋 نسخ</button><button class="btn2" id="rBack">رجوع</button></div>`;
+ const sh=$('#rShare');if(sh)sh.onclick=()=>navigator.share({text:txt}).catch(()=>{});
+ $('#rCopy').onclick=()=>{const done=()=>$('#rMsg').textContent='✅ انسخ، الصقه في المحادثة';
+  (navigator.clipboard?navigator.clipboard.writeText(txt):Promise.reject()).then(done).catch(()=>{const t=$('#rTxt');t.removeAttribute('readonly');t.select();try{document.execCommand('copy');done()}catch(e){}t.setAttribute('readonly','')})};
+ $('#rBack').onclick=()=>parent()}
 let unlocked=false;
 function parent(msg=''){
  const P=$('#panel');$('#ov').classList.add('on');
  if(!S.pin){P.innerHTML=`<h3>ركن ولي الأمر</h3><p>اختار رمز سري من 4 أرقام عشان البنات ما يغيرون المكافآت.</p><label>الرمز الجديد</label><input id="pin" inputmode="numeric" maxlength="4" autocomplete="off"><div class="msg">${msg}</div><div class="row"><button class="btn" id="pSet">حفظ</button><button class="btn2" id="pClose">إغلاق</button></div>`;return}
  if(!unlocked){P.innerHTML=`<h3>ركن ولي الأمر</h3><label>اكتب الرمز السري</label><input id="pin" type="password" inputmode="numeric" maxlength="4" autocomplete="off"><div class="msg">${msg}</div><div class="row"><button class="btn" id="pIn">دخول</button><button class="btn2" id="pClose">إغلاق</button></div>`;return}
- P.innerHTML=`<h3>ركن ولي الأمر</h3><p class="stat">حدد المكافآت وعدد النجوم المطلوب لكل بنت. كل إجابة صحيحة = نجمة، و3 صح ورا بعض = نجمة إضافية.</p>`+
+ P.innerHTML=`<h3>ركن ولي الأمر</h3><p class="stat">حدد المكافآت وعدد النجوم المطلوب لكل بنت. كل إجابة صحيحة = نجمة، و3 صح ورا بعض = نجمة إضافية.</p><div class="row"><button class="btn" id="pRep">📊 تقرير الأسبوع</button></div>`+
  `<div class="pk"><h4>📱 هذا الآيباد حق من؟</h4><div class="pre">${[['','الكل'],['alaa',S.kids.alaa.name],['zahraa',S.kids.zahraa.name]].map(([v,l])=>`<button data-ow="${v}" style="${(S.owner||'')===v?'background:var(--sun);color:#3a2700':''}">${(S.owner||'')===v?'✅ ':''}${l}</button>`).join('')}</div><div class="stat">إذا اخترت بنت، الآيباد يفتح على ملفها بس ويختفي زر تغيير اللاعبة.</div></div>`+
  Object.entries(S.kids).map(([k,K])=>{const acc=K.answered?Math.round(K.correct/K.answered*100):0;
  const gs=GAMES[k].map(x=>x.t+': '+(K.games[x.id]?K.games[x.id].p:0)).join(' · ');
@@ -657,6 +684,7 @@ $('#panel').addEventListener('click',e=>{
  const t=e.target;
  if(t.id==='pClose'){$('#ov').classList.remove('on');unlocked=false;if(S.cur&&!G)renderHome();return}
  if(t.id==='pSet'){const v=$('#pin').value.trim();if(!/^\d{4}$/.test(v)){parent('الرمز لازم 4 أرقام');return}S.pin=v;save();cap('db').then(db=>db&&db.doc('settings/main').set({pin:v})).catch(()=>{});unlocked=true;parent();return}
+ if(t.id==='pRep'){showReport();return}
  if(t.id==='pIn'){if($('#pin').value===S.pin){unlocked=true;parent()}else parent('الرمز غلط');return}
  if(t.id==='cpX'){CP=null;$('#ov').classList.remove('on');return}
  if(t.dataset.cp&&CP){const K=S.kids[CP.k];CP.got+=t.dataset.cp;const n=Array.from(CP.got).length,len=Array.from(K.code).length;
