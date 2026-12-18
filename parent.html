@@ -62,6 +62,9 @@ function render(){const A=$('#app');if(document.activeElement&&A.contains(docume
   const s=d.sum,w=week(s),wa=w.reduce((x,[,L])=>x+L.a,0),wc=w.reduce((x,[,L])=>x+L.c,0),ws=w.reduce((x,[,L])=>x+L.s,0),wd=w.filter(([,L])=>L.a||L.r).length,mx=Math.max(1,...w.map(([,L])=>L.a));
   const games=Object.values(s.games||{}).filter(g=>g.a>=3).map(g=>[g.t,Math.round(g.c/g.a*100)]).sort((a,b)=>a[1]-b[1]);
   const c=C[k].set||{},goal=s.goal||{},mini=s.mini||{},pz=s.pause&&s.pause.on;
+  const done=(d.state&&d.state.ops)||[],OPN={add:'⭐ نجوم',reset:'🔄 تصفير',wishok:'💌 موافقة الهدية',wishno:'💌 الاعتذار عن الهدية',wishcan:'💌 السماح بطلب هدية',gg:'🎁 هدف كبير جديد',mg:'🍦 مكافأة صغيرة جديدة'};
+  const wait=(C[k].ops||[]).filter(o=>o&&o.id&&!done.includes(o.id)&&Date.now()-(o.at||0)<7*864e5),wishWait=wait.some(o=>/^wish(ok|no)$/.test(o.t));
+  const setWait=c.at&&c.at>((d.state&&d.state.ctlAt)||0);
   return`<div class="card" data-k="${k}"><h2>${k==='small'?'👧':'👩'} ${esc(nm(k))}</h2><div class="sub">آخر نشاط: ${ago(d.updated)} · ⭐ ${s.stars} · 🔥 ${s.streak} يوم ورا بعض</div>
   ${pz?`<div class="pause">⏸️ اللعب موقّف الحين</div>`:''}
   <div class="kpi"><div><b>${wd}/7</b><span>أيام لعب</span></div><div><b>${wa?Math.round(wc/wa*100):0}%</b><span>دقة الأسبوع</span></div><div><b>${wa}</b><span>سؤال</span></div><div><b>⭐ ${ws}</b><span>نجوم الأسبوع</span></div></div>
@@ -71,7 +74,8 @@ function render(){const A=$('#app');if(document.activeElement&&A.contains(docume
   <p class="sub">الألعاب (الأضعف أول): ${esc(games.map(g=>g[0]+' '+g[1]+'%').join(' · ')||'—')}</p>
   <p class="sub">كلمات تغلط فيها: <span class="en">${esc((s.miss||[]).slice(0,12).map(x=>x[0]).join(', ')||'—')}</span></p>
   <p class="sub">🎁 المكافأة الصغيرة: ${esc(mini.text)} ${Math.max(0,s.rp-mini.start)}/${mini.need}${mini.got?' ✅':''} · المكافأة الكبيرة: ${esc(goal.text)} ${Math.max(0,s.rp-goal.start)}/${goal.need}${goal.got?' ✅':''}</p>
-  ${s.wish&&s.wish.st==='pending'?`<div class="wish"><b>💌 طلبت هدية: ${esc(s.wish.text)}</b><label>رسالة لها (اختياري)</label><input data-f="wn" maxlength="100"><label>النجوم المطلوبة</label><input data-f="wt" inputmode="numeric" value="${goal.need}"><div class="row"><button class="b" data-a="wishok">وافق</button><button class="b2" data-a="wishno">اعتذر بلطف</button></div></div>`:''}
+  ${wait.length||setWait?`<div class="pause">⏳ بانتظار وصولها للآيباد (يوصل أول ما تفتح اللعبة): ${esc([...new Set(wait.map(o=>OPN[o.t]||o.t))].concat(setWait?['⚙️ الإعدادات']:[]).join('، '))}. لا تضغط مرة ثانية.</div>`:''}
+  ${s.wish&&s.wish.st==='pending'&&!wishWait?`<div class="wish"><b>💌 طلبت هدية: ${esc(s.wish.text)}</b><label>رسالة لها (اختياري)</label><input data-f="wn" maxlength="100"><label>النجوم المطلوبة</label><input data-f="wt" inputmode="numeric" value="${goal.need}"><div class="row"><button class="b" data-a="wishok">وافق</button><button class="b2" data-a="wishno">اعتذر بلطف</button></div></div>`:''}
   <div class="row"><button class="b" data-a="pause">${pz?'▶️ رجّع اللعب':'⏸️ وقّف اللعب'}</button><button class="b2" data-a="add">⭐ أضف نجوم</button></div>
   <details><summary>⚙️ المكافآت والإعدادات</summary>
    <div class="g2"><div><label>المكافأة الصغيرة</label><input data-f="mt" value="${esc(mini.text)}"></div><div><label>النجوم</label><input data-f="mn" inputmode="numeric" value="${mini.need}"></div></div>
